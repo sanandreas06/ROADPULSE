@@ -1,0 +1,246 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum AccountRole {
+  DEALER
+  OWNER
+  TRANSPORT
+  DRIVING_SCHOOL
+  RENTAL
+  CORPORATE
+}
+
+enum VehicleStatus {
+  MOVING
+  PARKED
+  ATTENTION
+  OFFLINE
+}
+
+enum AlertPriority {
+  HIGH
+  MEDIUM
+  LOW
+}
+
+enum AlertStatus {
+  OPEN
+  ACKNOWLEDGED
+  RESOLVED
+}
+
+enum BookingKind {
+  RENTAL
+  DRIVING_LESSON
+}
+
+enum MaintenanceStatus {
+  SCHEDULED
+  IN_PROGRESS
+  COMPLETED
+  OVERDUE
+}
+
+model Workspace {
+  id           String              @id @default(cuid())
+  name         String
+  role         AccountRole         @default(DEALER)
+  region       String              @default("Ghana")
+  language     String              @default("en")
+  vehicles     Vehicle[]
+  drivers      Driver[]
+  cameras      Camera[]
+  bookings     Booking[]
+  geofences    Geofence[]
+  trips        Trip[]
+  maintenance  MaintenanceRecord[]
+  fuelLogs     FuelLog[]
+  createdAt    DateTime            @default(now())
+  updatedAt    DateTime            @updatedAt
+}
+
+model Vehicle {
+  id           String              @id @default(cuid())
+  code         String              @unique
+  name         String
+  plate        String
+  device       String              @default("RP Tracker X2")
+  driverName   String?
+  area         String              @default("Adiebeba")
+  status       VehicleStatus       @default(PARKED)
+  speedKmh     Float               @default(0)
+  heading      Float               @default(0)
+  lat          Float               @default(6.6885)
+  lng          Float               @default(-1.6244)
+  etaText      String?
+  fuelPct      Int                 @default(78)
+  batteryPct   Int                 @default(96)
+  odometerKm   Float               @default(42150)
+  immobilized  Boolean             @default(false)
+  workspaceId  String
+  workspace    Workspace           @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  pings        TelemetryPing[]
+  alerts       Alert[]
+  cameras      Camera[]
+  bookings     Booking[]
+  trips        Trip[]
+  maintenance  MaintenanceRecord[]
+  fuelLogs     FuelLog[]
+  createdAt    DateTime            @default(now())
+  updatedAt    DateTime            @updatedAt
+}
+
+model Driver {
+  id            String    @id @default(cuid())
+  name          String
+  phone         String    @default("+233 24 000 0000")
+  role          String    @default("Fleet Driver")
+  licenseNo     String    @default("GH-DVLA-0000")
+  licenseExpiry DateTime?
+  vehicleCode   String?
+  safetyScore   Int       @default(90)
+  flaggedEvents Int       @default(0)
+  status        String    @default("ACTIVE")
+  workspaceId   String
+  workspace     Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+}
+
+model TelemetryPing {
+  id         String   @id @default(cuid())
+  vehicleId  String
+  vehicle    Vehicle  @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+  lat        Float
+  lng        Float
+  speedKmh   Float    @default(0)
+  heading    Float    @default(0)
+  recordedAt DateTime @default(now())
+
+  @@index([vehicleId, recordedAt])
+}
+
+model Alert {
+  id        String        @id @default(cuid())
+  priority  AlertPriority @default(MEDIUM)
+  status    AlertStatus   @default(OPEN)
+  title     String
+  detail    String
+  vehicleId String
+  vehicle   Vehicle       @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+}
+
+model Camera {
+  id          String    @id @default(cuid())
+  name        String
+  protocol    String    @default("RTSP")
+  streamUrl   String
+  hlsUrl      String?
+  online      Boolean   @default(false)
+  vehicleId   String?
+  vehicle     Vehicle?  @relation(fields: [vehicleId], references: [id], onDelete: SetNull)
+  workspaceId String
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  createdAt   DateTime  @default(now())
+}
+
+model Booking {
+  id           String      @id @default(cuid())
+  kind         BookingKind
+  customerName String
+  instructor   String?
+  mileageCap   Int?
+  startAt      DateTime
+  endAt        DateTime
+  status       String      @default("SCHEDULED")
+  vehicleId    String
+  vehicle      Vehicle     @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+  workspaceId  String
+  workspace    Workspace   @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  createdAt    DateTime    @default(now())
+}
+
+model Geofence {
+  id          String    @id @default(cuid())
+  name        String
+  centerLat   Float
+  centerLng   Float
+  radiusM     Int       @default(500)
+  color       String    @default("#16a77a")
+  alertOnExit Boolean   @default(true)
+  alertOnEnter Boolean  @default(false)
+  vehicleCode String?
+  workspaceId String
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  createdAt   DateTime  @default(now())
+}
+
+model Trip {
+  id          String    @id @default(cuid())
+  origin      String
+  destination String
+  distanceKm  Float
+  durationMin Int
+  avgSpeedKmh Float     @default(34)
+  driverScore Int       @default(90)
+  fuelLiters  Float     @default(0.5)
+  adherence   String    @default("ON_ROUTE")
+  startedAt   DateTime  @default(now())
+  endedAt     DateTime?
+  vehicleId   String
+  vehicle     Vehicle   @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+  workspaceId String
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  createdAt   DateTime  @default(now())
+}
+
+model MaintenanceRecord {
+  id          String            @id @default(cuid())
+  type        String            @default("Service")
+  title       String
+  costGhs     Float             @default(0)
+  odometerKm  Float             @default(0)
+  dueDate     DateTime
+  completedAt DateTime?
+  status      MaintenanceStatus @default(SCHEDULED)
+  notes       String?
+  vehicleId   String
+  vehicle     Vehicle           @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+  workspaceId String
+  workspace   Workspace         @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  createdAt   DateTime          @default(now())
+}
+
+model FuelLog {
+  id          String    @id @default(cuid())
+  liters      Float
+  costGhs     Float
+  odometerKm  Float
+  station     String    @default("TotalEnergies Ahodwo")
+  filledAt    DateTime  @default(now())
+  vehicleId   String
+  vehicle     Vehicle   @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+  workspaceId String
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  createdAt   DateTime  @default(now())
+}
+
+model DemoRequest {
+  id        String   @id @default(cuid())
+  name      String
+  email     String
+  phone     String?
+  company   String?
+  fleetSize String?
+  role      String?
+  message   String?
+  createdAt DateTime @default(now())
+}
