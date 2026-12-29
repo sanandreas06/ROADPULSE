@@ -879,53 +879,113 @@
       corporate: ['RP-001', 'RP-004', 'RP-012', 'RP-021', 'RP-022']
     };
 
-    let vehicles = [
-      { id: 'RP-001', name: 'Toyota Corolla', plate: 'AS 4821-24', driver: 'Kwame Mensah', area: 'Adiebeba', status: 'moving', speed: 44, heading: 55, device: 'RP Tracker X2', lastPing: 'Just now', eta: '6 min to Ahodwo', route: [[6.6660, -1.6225], [6.6695, -1.6175], [6.6730, -1.6130], [6.6780, -1.6115], [6.6835, -1.6105]], routeIdx: 0, progress: 0.2 },
-      { id: 'RP-004', name: 'Hyundai Elantra', plate: 'AS 2190-23', driver: 'Ama Boateng', area: 'Ahodwo', status: 'parked', speed: 0, heading: 0, device: 'RP Tracker X2', lastPing: '2 min ago', eta: 'Parked', route: [[6.6692, -1.6122]], routeIdx: 0, progress: 0 },
-      { id: 'RP-009', name: 'Toyota Hilux', plate: 'GW 7712-25', driver: 'Joseph Arthur', area: 'Bantama', status: 'attention', speed: 0, heading: 180, device: 'RP Tracker Pro', lastPing: '1 min ago', eta: 'Tamper alert', route: [[6.7015, -1.6318]], routeIdx: 0, progress: 0 },
-      { id: 'RP-012', name: 'Kia Sportage', plate: 'GR 5810-24', driver: 'Daniel Owusu', area: 'Kejetia', status: 'moving', speed: 32, heading: 115, device: 'RP Tracker X2', lastPing: 'Just now', eta: '11 min to Asafo', route: [[6.6962, -1.6225], [6.6928, -1.6178], [6.6895, -1.6132], [6.6870, -1.6085]], routeIdx: 0, progress: 0.1 },
-      { id: 'RP-018', name: 'Mercedes-Benz C200', plate: 'GT 1102-25', driver: 'Unassigned', area: 'Santasi', status: 'attention', speed: 0, heading: 90, device: 'RP Tracker Pro', lastPing: '4 min ago', eta: 'Zone exit', route: [[6.6540, -1.6442]], routeIdx: 0, progress: 0 },
-      { id: 'RP-021', name: 'Nissan Navara', plate: 'AS 9084-24', driver: 'Peter Osei', area: 'Ayeduase / KNUST', status: 'moving', speed: 51, heading: 265, device: 'RP Tracker X2', lastPing: 'Just now', eta: '9 min to Tech Jct', route: [[6.6780, -1.5565], [6.6798, -1.5640], [6.6822, -1.5725], [6.6852, -1.5815]], routeIdx: 0, progress: 0.3 },
-      { id: 'RP-022', name: 'Honda CR-V', plate: 'GR 3308-23', driver: 'Esi Addo', area: 'KNUST Campus', status: 'parked', speed: 0, heading: 30, device: 'RP Tracker X2', lastPing: '6 min ago', eta: 'Parked', route: [[6.6745, -1.5716]], routeIdx: 0, progress: 0 },
-      { id: 'RP-024', name: 'Toyota Yaris', plate: 'GW 6614-24', driver: 'Afia Badu (Trainee)', area: 'Asafo', status: 'moving', speed: 28, heading: 205, device: 'RP Tracker Mini', lastPing: 'Just now', eta: '7 min to Adiebeba', route: [[6.6870, -1.6085], [6.6815, -1.6130], [6.6752, -1.6180], [6.6680, -1.6220]], routeIdx: 0, progress: 0.4 }
-    ];
+    const WORKSPACE_ID = 'ws-kumasi-demo';
 
-    let alerts = [
-      { id: 1, priority: 'high', title: 'Possible tracker tamper detected', vehicle: 'RP-009 · Bantama', detail: 'Unexpected power interruption reported on RP Tracker Pro.', time: '2 min ago', status: 'open' },
-      { id: 2, priority: 'high', title: 'Geofence exit outside dealer lot', vehicle: 'RP-018 · Santasi', detail: 'Vehicle crossed outside the Santasi Safe Zone boundary.', time: '14 min ago', status: 'open' },
-      { id: 3, priority: 'medium', title: 'Route deviation candidate', vehicle: 'RP-012 · Kejetia', detail: 'Current corridor differs from expected Asafo bypass.', time: '31 min ago', status: 'open' },
-      { id: 4, priority: 'medium', title: 'Harsh braking event logged', vehicle: 'RP-024 · Asafo', detail: 'Lesson vehicle logged sharp deceleration near junction.', time: '48 min ago', status: 'open' }
-    ];
+    async function apiGet(path) {
+      const res = await fetch(path, { cache: 'no-store' });
+      if (!res.ok) throw new Error(`GET ${path} failed (${res.status})`);
+      return res.json();
+    }
+    async function apiPost(path, body) {
+      const res = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || `POST ${path} failed (${res.status})`);
+      return data;
+    }
+    async function apiPatch(path, body) {
+      const res = await fetch(path, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || `PATCH ${path} failed (${res.status})`);
+      return data;
+    }
 
-    let cameras = [
-      { id: 'CAM-01', name: 'Front Dash Cam', target: 'RP-001 · Toyota Corolla', protocol: 'RTSP', status: 'Online' },
-      { id: 'CAM-02', name: 'Cabin Dual Cam', target: 'RP-024 · Toyota Yaris', protocol: 'ONVIF', status: 'Online' },
-      { id: 'CAM-03', name: 'Main Gate CCTV', target: 'Adiebeba Depot', protocol: 'RTMP', status: 'Setup Pending' }
-    ];
+    function timeAgo(iso) {
+      if (!iso) return '—';
+      const diffMs = Date.now() - new Date(iso).getTime();
+      const mins = Math.round(diffMs / 60000);
+      if (mins < 1) return 'Just now';
+      if (mins < 60) return `${mins} min ago`;
+      const hrs = Math.round(mins / 60);
+      if (hrs < 24) return `${hrs} hr ago`;
+      return `${Math.round(hrs / 24)} d ago`;
+    }
+    function initialsOf(name) {
+      return (name || '').split(' ').filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join('') || '??';
+    }
+    function formatBookingSchedule(b) {
+      const s = new Date(b.startAt), e = new Date(b.endAt);
+      const opts = { month: 'short', day: 'numeric' };
+      if (b.kind === 'lesson') {
+        return `${s.toLocaleDateString(undefined, opts)} · ${s.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}–${e.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
+      }
+      return `${s.toLocaleDateString(undefined, opts)}–${e.toLocaleDateString(undefined, opts)}`;
+    }
+    function humanizeStatus(s) {
+      const map = { SCHEDULED: 'Scheduled', ACTIVE: 'Active', IN_PROGRESS: 'In progress', COMPLETED: 'Completed', CANCELLED: 'Cancelled' };
+      return map[String(s || '').toUpperCase()] || s;
+    }
+    function humanizeAdherence(a) {
+      const map = { ON_ROUTE: 'On route', DEVIATED: 'Review', REVIEW: 'Review' };
+      return map[String(a || '').toUpperCase()] || 'On route';
+    }
 
-    let bookings = [
-      { id: 'LS-101', kind: 'lesson', vehicle: 'RP-024 · Toyota Yaris', customer: 'Afia Badu', extra: 'Instructor: Mr. Asante', schedule: 'Today · 09:00–10:30', status: 'In progress' },
-      { id: 'BK-204', kind: 'rental', vehicle: 'RP-004 · Hyundai Elantra', customer: 'Nana Yeboah', extra: 'Cap: 350 km', schedule: '27–29 Dec 2026', status: 'Active' },
-      { id: 'LS-102', kind: 'lesson', vehicle: 'RP-022 · Honda CR-V', customer: 'Kojo Frimpong', extra: 'Instructor: Ms. Owusu', schedule: 'Today · 14:00–15:30', status: 'Scheduled' },
-      { id: 'BK-205', kind: 'rental', vehicle: 'RP-021 · Nissan Navara', customer: 'Ama Sarpong', extra: 'Cap: 500 km', schedule: '25–30 Dec 2026', status: 'Active' }
-    ];
+    function mapVehicle(v) {
+      return {
+        id: v.code, _dbId: v.id, name: v.name, plate: v.plate, driver: v.driverName, area: v.area,
+        status: v.status, speed: Math.round(v.speedKmh || 0), heading: v.heading || 0, device: v.device,
+        lastPing: timeAgo(v.lastPing), eta: v.etaText, lat: v.lat, lng: v.lng,
+        route: (v.route && v.route.length) ? v.route : [[v.lat, v.lng]], routeIdx: 0, progress: 0,
+        immobilized: Boolean(v.immobilized),
+      };
+    }
+    function mapAlert(a) {
+      return { id: a.id, priority: a.priority, title: a.title, vehicle: a.vehicleLabel, detail: a.detail, time: timeAgo(a.createdAt), status: a.status };
+    }
+    function mapCamera(c) {
+      return { id: c.id, name: c.name, target: c.target, protocol: c.protocol, status: c.online ? 'Online' : 'Setup Pending' };
+    }
+    function mapBooking(b) {
+      return {
+        id: b.id, kind: b.kind, vehicle: b.vehicleLabel, customer: b.customerName,
+        extra: b.kind === 'lesson' ? `Instructor: ${b.instructor || 'TBD'}` : `Cap: ${b.mileageCap || '—'} km`,
+        schedule: formatBookingSchedule(b), status: humanizeStatus(b.status),
+      };
+    }
+    function mapTripRow(t) {
+      return [t.vehicleLabel, t.origin, t.destination, `${t.distanceKm} km`, `${t.durationMin} min`, `${t.driverScore}/100`, humanizeAdherence(t.adherence)];
+    }
+    function mapDriver(d) {
+      return { name: d.name, initials: initialsOf(d.name), role: d.role, vehicle: d.vehicleCode, score: d.safetyScore, events: d.flaggedEvents };
+    }
 
-    const trips = [
-      ['RP-001 · Toyota Corolla', 'Adiebeba', 'Ahodwo', '5.2 km', '14 min', '94/100', 'On route'],
-      ['RP-012 · Kia Sportage', 'Kejetia', 'Asafo', '3.8 km', '18 min', '87/100', 'On route'],
-      ['RP-021 · Nissan Navara', 'Ayeduase', 'KNUST Tech Jct', '4.6 km', '12 min', '92/100', 'On route'],
-      ['RP-009 · Toyota Hilux', 'Bantama', 'Kejetia', '2.9 km', '11 min', '78/100', 'Review'],
-      ['RP-024 · Toyota Yaris', 'Asafo', 'Adiebeba', '4.1 km', '16 min', '91/100', 'On route']
-    ];
+    let vehicles = [];
+    let alerts = [];
+    let cameras = [];
+    let bookings = [];
+    let trips = [];
+    let drivers = [];
 
-    const drivers = [
-      { name: 'Kwame Mensah', initials: 'KM', role: 'Full-time Driver', vehicle: 'RP-001', score: 94, events: 0 },
-      { name: 'Ama Boateng', initials: 'AB', role: 'Fleet Driver', vehicle: 'RP-004', score: 90, events: 1 },
-      { name: 'Joseph Arthur', initials: 'JA', role: 'Commercial Driver', vehicle: 'RP-009', score: 78, events: 3 },
-      { name: 'Daniel Owusu', initials: 'DO', role: 'Fleet Driver', vehicle: 'RP-012', score: 87, events: 1 },
-      { name: 'Peter Osei', initials: 'PO', role: 'Senior Driver', vehicle: 'RP-021', score: 95, events: 0 },
-      { name: 'Afia Badu', initials: 'AB', role: 'Trainee Driver', vehicle: 'RP-024', score: 91, events: 1 }
-    ];
+    async function loadFleetData() {
+      try {
+        const [vRes, aRes, cRes, bRes, tRes, dRes] = await Promise.all([
+          apiGet(`/api/vehicles?workspaceId=${WORKSPACE_ID}`),
+          apiGet('/api/alerts'),
+          apiGet(`/api/cameras?workspaceId=${WORKSPACE_ID}`),
+          apiGet('/api/bookings'),
+          apiGet(`/api/trips?workspaceId=${WORKSPACE_ID}`),
+          apiGet(`/api/drivers?workspaceId=${WORKSPACE_ID}`),
+        ]);
+        vehicles = (vRes.vehicles || []).map(mapVehicle);
+        alerts = (aRes.alerts || []).map(mapAlert);
+        cameras = (cRes.cameras || []).map(mapCamera);
+        bookings = (bRes.bookings || []).map(mapBooking);
+        trips = (tRes.trips || []).map(mapTripRow);
+        drivers = (dRes.drivers || []).map(mapDriver);
+      } catch (err) {
+        console.error('Failed to load fleet data from the API', err);
+        toast('Could not reach the RoadPulse API — is the server running?', 'error');
+      }
+    }
 
     let activeRole = 'dealer';
     let currentPage = 'overview';
@@ -1124,12 +1184,37 @@
         </div>
       `).join('');
     }
-    window.resolveAlert = (id) => {
-      const a = alerts.find(x => x.id === id);
-      if (a) a.status = 'resolved';
-      renderAlerts();
-      applyRole(activeRole);
-      toast('Alert marked resolved');
+    window.resolveAlert = async (id) => {
+      try {
+        await apiPatch('/api/alerts', { id, status: 'resolved' });
+        const a = alerts.find(x => x.id === id);
+        if (a) a.status = 'resolved';
+        renderAlerts();
+        applyRole(activeRole);
+        toast('Alert marked resolved');
+      } catch (err) {
+        toast(err.message || 'Could not resolve alert', 'error');
+      }
+    };
+
+    window.toggleImmobilize = async (id) => {
+      const v = vehicles.find(x => x.id === id);
+      if (!v) return;
+      try {
+        const res = await apiPatch(`/api/vehicles/${v._dbId}`, { immobilized: !v.immobilized });
+        const updated = res.vehicle || res;
+        v.immobilized = Boolean(updated.immobilized);
+        if (updated.status) v.status = String(updated.status).toLowerCase();
+        if (updated.etaText) v.eta = updated.etaText;
+        if (typeof updated.speedKmh === 'number') v.speed = updated.speedKmh;
+        renderMapVehicleDetails(v);
+        renderVehicles();
+        applyMapFilters();
+        if (markers[id]) markers[id].setIcon(createCarIcon(v, id === selectedVehicleId));
+        toast(v.immobilized ? `${id} immobilized` : `${id} unlocked`);
+      } catch (err) {
+        toast(err.message || 'Could not update immobilizer', 'error');
+      }
     };
 
     function renderCameras() {
@@ -1191,7 +1276,7 @@
           </div>
           <div class="flex gap-2">
             <button class="btn btn-secondary h-8 text-xs" onclick="openGeofenceModal('${v.id}')">Set Geofence</button>
-            <button class="btn btn-primary h-8 text-xs" onclick="toast('Immobilizer lock toggled for ${v.id}')">Lock / Unlock</button>
+            <button class="btn btn-primary h-8 text-xs" onclick="toggleImmobilize('${v.id}')">${v.immobilized ? 'Unlock' : 'Lock'}</button>
           </div>
         </div>
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-4 text-xs">
@@ -1287,7 +1372,7 @@
       darkLayer = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '&copy; OpenStreetMap', maxZoom: 19, className: 'osm-dark-tiles' });
 
       vehicles.forEach(v => {
-        markers[v.id] = L.marker(v.route[0], { icon: createCarIcon(v, v.id === selectedVehicleId) })
+        markers[v.id] = L.marker([v.lat, v.lng], { icon: createCarIcon(v, v.id === selectedVehicleId) })
           .addTo(map).on('click', () => selectVehicleOnMap(v.id, true));
       });
 
@@ -1357,12 +1442,23 @@
           <input id="avArea" class="form-input" value="Adiebeba" placeholder="Area in Kumasi" />
           <button type="submit" class="btn btn-primary w-full">Save Vehicle</button>
         </form>`);
-      $('#addVehForm').addEventListener('submit', e => {
+      $('#addVehForm').addEventListener('submit', async e => {
         e.preventDefault();
-        const id = 'RP-' + (vehicles.length + 100);
-        vehicles.unshift({ id, name: $('#avName').value, plate: $('#avPlate').value, driver: 'Unassigned', area: $('#avArea').value, status: 'parked', speed: 0, heading: 0, device: 'RP Tracker X2', lastPing: 'Just now', eta: 'Parked', route: [KUMASI_CENTER], routeIdx: 0, progress: 0 });
-        roleVehicleIds[activeRole].push(id);
-        closeModal(); applyRole(activeRole); toast(`Added ${id}`);
+        try {
+          const { vehicle } = await apiPost('/api/vehicles', {
+            name: $('#avName').value, plate: $('#avPlate').value, area: $('#avArea').value, workspaceId: WORKSPACE_ID,
+          });
+          const mapped = mapVehicle(vehicle);
+          vehicles.unshift(mapped);
+          roleVehicleIds[activeRole].push(mapped.id);
+          if (map) {
+            markers[mapped.id] = L.marker([mapped.lat, mapped.lng], { icon: createCarIcon(mapped, false) })
+              .addTo(map).on('click', () => selectVehicleOnMap(mapped.id, true));
+          }
+          closeModal(); applyRole(activeRole); toast(`Added ${mapped.id}`);
+        } catch (err) {
+          toast(err.message || 'Could not add vehicle', 'error');
+        }
       });
     }
 
@@ -1373,49 +1469,103 @@
           <input id="gfRadius" type="number" class="form-input" value="500" placeholder="Radius (m)" />
           <button type="submit" class="btn btn-primary w-full">Activate Geofence</button>
         </form>`);
-      $('#gfForm').addEventListener('submit', e => { e.preventDefault(); closeModal(); toast(`Geofence activated for ${vid}`); });
+      $('#gfForm').addEventListener('submit', async e => {
+        e.preventDefault();
+        try {
+          const v = vehicles.find(x => x.id === vid);
+          await apiPost('/api/geofences', {
+            name: $('#gfName').value, radiusM: Number($('#gfRadius').value) || 500,
+            centerLat: v ? v.lat : undefined, centerLng: v ? v.lng : undefined,
+            vehicleCode: vid, workspaceId: WORKSPACE_ID,
+          });
+          closeModal(); toast(`Geofence activated for ${vid}`);
+        } catch (err) {
+          toast(err.message || 'Could not create geofence', 'error');
+        }
+      });
     }
 
     function openConnectCameraModal() {
+      const scoped = getScopedVehicles();
       openModal('Connect Camera', `
         <form id="camForm" class="space-y-3">
           <input id="cmName" class="form-input" required placeholder="Camera Name" />
-          <input id="cmTarget" class="form-input" required placeholder="Vehicle / Depot" />
+          <select id="cmVehicle" class="form-input">
+            <option value="">Depot / Gate CCTV</option>
+            ${scoped.map(v => `<option value="${v.id}">${v.id} · ${v.name}</option>`).join('')}
+          </select>
           <select id="cmProto" class="form-input"><option>RTSP</option><option>ONVIF</option><option>RTMP</option></select>
+          <input id="cmStreamUrl" class="form-input" required placeholder="Stream URL (e.g. rtsp://192.168.1.20/stream)" />
           <button type="submit" class="btn btn-primary w-full">Connect Stream</button>
         </form>`);
-      $('#camForm').addEventListener('submit', e => {
+      $('#camForm').addEventListener('submit', async e => {
         e.preventDefault();
-        cameras.unshift({ id: 'CAM-0' + (cameras.length + 1), name: $('#cmName').value, target: $('#cmTarget').value, protocol: $('#cmProto').value, status: 'Online' });
-        closeModal(); renderCameras(); toast('Camera connected');
+        try {
+          const vid = $('#cmVehicle').value;
+          const v = vid ? vehicles.find(x => x.id === vid) : null;
+          const { camera } = await apiPost('/api/cameras', {
+            name: $('#cmName').value, protocol: $('#cmProto').value, streamUrl: $('#cmStreamUrl').value,
+            vehicleId: v ? v._dbId : undefined, workspaceId: WORKSPACE_ID,
+          });
+          cameras.unshift(mapCamera(camera));
+          closeModal(); renderCameras(); toast('Camera connected');
+        } catch (err) {
+          toast(err.message || 'Could not connect camera', 'error');
+        }
       });
     }
 
     function openBookLessonModal() {
+      const scoped = getScopedVehicles();
       openModal('Book Lesson', `
         <form id="lsForm" class="space-y-3">
           <input id="lsName" class="form-input" required placeholder="Trainee Name" />
           <input id="lsInst" class="form-input" value="Mr. Asante" placeholder="Instructor" />
+          <select id="lsVehicle" class="form-input" required>
+            ${scoped.map(v => `<option value="${v.id}">${v.id} · ${v.name}</option>`).join('')}
+          </select>
           <button type="submit" class="btn btn-primary w-full">Confirm Lesson</button>
         </form>`);
-      $('#lsForm').addEventListener('submit', e => {
+      $('#lsForm').addEventListener('submit', async e => {
         e.preventDefault();
-        bookings.unshift({ id: 'LS-' + (bookings.length + 105), kind: 'lesson', vehicle: 'RP-024 · Toyota Yaris', customer: $('#lsName').value, extra: 'Instructor: ' + $('#lsInst').value, schedule: 'Tomorrow · 10:00', status: 'Scheduled' });
-        closeModal(); renderBookings(); navigate('rentals'); toast('Lesson booked');
+        try {
+          const v = vehicles.find(x => x.id === $('#lsVehicle').value);
+          const { booking } = await apiPost('/api/bookings', {
+            kind: 'lesson', customerName: $('#lsName').value, instructor: $('#lsInst').value,
+            vehicleId: v ? v._dbId : undefined, workspaceId: WORKSPACE_ID,
+          });
+          bookings.unshift(mapBooking(booking));
+          closeModal(); renderBookings(); navigate('rentals'); toast('Lesson booked');
+        } catch (err) {
+          toast(err.message || 'Could not book lesson', 'error');
+        }
       });
     }
 
     function openBookRentalModal() {
+      const scoped = getScopedVehicles();
       openModal('New Rental', `
         <form id="rnForm" class="space-y-3">
           <input id="rnName" class="form-input" required placeholder="Customer Name" />
           <input id="rnCap" type="number" class="form-input" value="350" placeholder="Mileage Cap (km)" />
+          <select id="rnVehicle" class="form-input" required>
+            ${scoped.map(v => `<option value="${v.id}">${v.id} · ${v.name}</option>`).join('')}
+          </select>
           <button type="submit" class="btn btn-primary w-full">Create Rental</button>
         </form>`);
-      $('#rnForm').addEventListener('submit', e => {
+      $('#rnForm').addEventListener('submit', async e => {
         e.preventDefault();
-        bookings.unshift({ id: 'BK-' + (bookings.length + 210), kind: 'rental', vehicle: 'RP-004 · Hyundai Elantra', customer: $('#rnName').value, extra: 'Cap: ' + $('#rnCap').value + ' km', schedule: '3 Days', status: 'Active' });
-        closeModal(); renderBookings(); navigate('rentals'); toast('Rental created');
+        try {
+          const v = vehicles.find(x => x.id === $('#rnVehicle').value);
+          const { booking } = await apiPost('/api/bookings', {
+            kind: 'rental', customerName: $('#rnName').value, mileageCap: Number($('#rnCap').value) || undefined,
+            vehicleId: v ? v._dbId : undefined, workspaceId: WORKSPACE_ID,
+          });
+          bookings.unshift(mapBooking(booking));
+          closeModal(); renderBookings(); navigate('rentals'); toast('Rental created');
+        } catch (err) {
+          toast(err.message || 'Could not create rental', 'error');
+        }
       });
     }
 
@@ -1426,7 +1576,11 @@
       if (a === 'open-add-vehicle') openAddVehicleModal();
       else if (a === 'open-geofence') openGeofenceModal(selectedVehicleId);
       else if (a === 'center-fleet') map.flyTo(KUMASI_CENTER, 13, { duration: 0.6 });
-      else if (a === 'resolve-all-alerts') { alerts.forEach(x => x.status = 'resolved'); applyRole(activeRole); toast('All alerts resolved'); }
+      else if (a === 'resolve-all-alerts') {
+        apiPatch('/api/alerts', { resolveAll: true })
+          .then(() => { alerts.forEach(x => x.status = 'resolved'); applyRole(activeRole); toast('All alerts resolved'); })
+          .catch(err => toast(err.message || 'Could not resolve alerts', 'error'));
+      }
       else if (a === 'open-connect-camera') openConnectCameraModal();
       else if (a === 'open-book-lesson') openBookLessonModal();
       else if (a === 'open-book-rental') openBookRentalModal();
@@ -1439,7 +1593,8 @@
     $('#overviewPrimaryBtn').addEventListener('click', openAddVehicleModal);
     $('#roleBannerAction').addEventListener('click', () => navigate('tracking'));
 
-    window.onload = () => {
+    window.onload = async () => {
+      await loadFleetData();
       applyRole('dealer');
       initMap();
     };
