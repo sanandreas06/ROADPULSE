@@ -1384,10 +1384,21 @@
       });
     }
 
-    function initMap() {
+    async function initMap() {
+      let cartoApiKey = '';
+      try {
+        const res = await fetch('/api/config');
+        const data = await res.json();
+        cartoApiKey = data.cartoApiKey || '';
+      } catch {
+        // If /api/config is unreachable, tiles just fall back to the unkeyed
+        // (watermarked) CARTO response instead of breaking the map entirely.
+      }
+      const keySuffix = cartoApiKey ? `?key=${encodeURIComponent(cartoApiKey)}` : '';
+
       map = L.map('liveMap', { zoomControl: false, center: KUMASI_CENTER, zoom: 13 });
-      lightLayer = L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', { attribution: '&copy; OpenStreetMap contributors &copy; CARTO', maxZoom: 20, subdomains: 'abcd' }).addTo(map);
-      darkLayer = L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', { attribution: '&copy; OpenStreetMap contributors &copy; CARTO', maxZoom: 20, subdomains: 'abcd' });
+      lightLayer = L.tileLayer(`https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png${keySuffix}`, { attribution: '&copy; OpenStreetMap contributors &copy; CARTO', maxZoom: 20, subdomains: 'abcd' }).addTo(map);
+      darkLayer = L.tileLayer(`https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png${keySuffix}`, { attribution: '&copy; OpenStreetMap contributors &copy; CARTO', maxZoom: 20, subdomains: 'abcd' });
 
       buildMapMarkers();
       renderPlacesBar();
@@ -1615,7 +1626,7 @@
       await loadFleetData();
       selectedVehicleId = (vehicles[0] && vehicles[0].id) || null;
       renderCurrentRole();
-      initMap();
+      await initMap();
     };
   </script>
 </body>
