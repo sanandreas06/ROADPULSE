@@ -207,31 +207,14 @@
     #liveMap {
       width: 100%; height: 500px; z-index: 1; background: #eaedf0;
     }
-    .bolt-light-tiles { filter: saturate(0.75) brightness(1.04) contrast(0.95); }
-    .osm-dark-tiles { filter: invert(100%) hue-rotate(180deg) brightness(95%) contrast(92%); }
-    .leaflet-container { font-family: 'DM Sans', sans-serif; }
-    .uber-car-marker { display: flex; align-items: center; justify-content: center; position: relative; transition: transform 0.35s linear; }
-    .uber-ring { position: absolute; width: 42px; height: 42px; border-radius: 50%; opacity: 0.28; animation: uberPulse 2s ease-out infinite; }
-    .uber-ring.moving { background: #16a77a; }
-    .uber-ring.parked { background: #3f7ee8; animation: none; opacity: 0.16; }
-    .uber-ring.attention { background: #dc5d62; animation-duration: 1.1s; opacity: 0.42; }
-    @keyframes uberPulse { 0% { transform: scale(0.65); opacity: 0.48; } 100% { transform: scale(1.38); opacity: 0; } }
-    .uber-car-body {
-      width: 30px; height: 30px; border-radius: 50%; background: #ffffff;
-      box-shadow: 0 3px 12px rgba(16, 29, 43, 0.28); border: 2.5px solid #101d2b;
-      display: flex; align-items: center; justify-content: center; position: relative; z-index: 2;
-      transition: transform 0.25s ease, border-color 0.2s ease;
+    .leaflet-container { font-family: 'DM Sans', sans-serif; background: #eef1f4; }
+    .rp-car-marker { display: flex; align-items: center; justify-content: center; }
+    .rp-car-icon {
+      width: 22px; height: 22px; display: flex; align-items: center; justify-content: center;
+      filter: drop-shadow(0 2px 3px rgba(16, 29, 43, 0.35));
+      transition: transform 0.25s ease, filter 0.25s ease;
     }
-    .uber-car-body.selected {
-      transform: scale(1.22); border-color: #16a77a;
-      box-shadow: 0 0 0 4px rgba(22, 167, 122, 0.32), 0 6px 18px rgba(16, 29, 43, 0.35);
-    }
-    .uber-car-label {
-      position: absolute; top: -22px; left: 50%; transform: translateX(-50%);
-      background: #101d2b; color: #fff; font-size: 9.5px; font-weight: 700;
-      padding: 2px 6px; border-radius: 5px; white-space: nowrap;
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.22); pointer-events: none; z-index: 3;
-    }
+    .rp-car-icon.selected { filter: drop-shadow(0 3px 7px rgba(16, 29, 43, 0.45)); }
     .uber-eta-pill {
       background: #101d2b !important; color: #fff !important;
       border: 1.5px solid #16a77a !important; border-radius: 999px !important;
@@ -519,13 +502,7 @@
 
             <div class="px-3.5 py-2 border-b border-[#e8edf0] bg-[#fafcfd] flex items-center gap-2 overflow-x-auto text-xs" id="kumasiPlacesBar">
               <span class="text-[10px] font-bold uppercase tracking-wider text-[#7f8d98] whitespace-nowrap">Places:</span>
-              <button class="filter-pill py-1 px-2.5 text-[11px] whitespace-nowrap" data-place="6.6660,-1.6225,Adiebeba">Adiebeba</button>
-              <button class="filter-pill py-1 px-2.5 text-[11px] whitespace-nowrap" data-place="6.6692,-1.6122,Ahodwo">Ahodwo</button>
-              <button class="filter-pill py-1 px-2.5 text-[11px] whitespace-nowrap" data-place="6.6962,-1.6225,Kejetia">Kejetia</button>
-              <button class="filter-pill py-1 px-2.5 text-[11px] whitespace-nowrap" data-place="6.6745,-1.5716,KNUST">KNUST</button>
-              <button class="filter-pill py-1 px-2.5 text-[11px] whitespace-nowrap" data-place="6.7015,-1.6318,Bantama">Bantama</button>
-              <button class="filter-pill py-1 px-2.5 text-[11px] whitespace-nowrap" data-place="6.6870,-1.6085,Asafo">Asafo</button>
-              <button class="filter-pill py-1 px-2.5 text-[11px] whitespace-nowrap" data-place="6.6540,-1.6442,Santasi">Santasi</button>
+              <div class="flex items-center gap-1.5 flex-wrap" id="placesBarList"></div>
             </div>
 
             <div class="relative w-full map-stage" id="mapStage">
@@ -539,8 +516,8 @@
                 <button class="uber-follow-btn" id="hudFollowBtn">Follow</button>
               </div>
               <div class="map-layer-toggle">
-                <button class="active" data-map-theme="light">Uber Light</button>
-                <button data-map-theme="dark">Uber Dark</button>
+                <button class="active" data-map-theme="light">Light</button>
+                <button data-map-theme="dark">Dark</button>
                 <button id="toggleZonesBtn">Zones</button>
                 <button id="toggleFullMapBtn">⛶ Full</button>
               </div>
@@ -756,7 +733,7 @@
             </div>
             <div class="flex items-center justify-between pt-3 border-t border-[#eef2f4]">
               <div>
-                <div class="text-sm font-semibold text-[#1c2b38]">Default to Uber Dark map</div>
+                <div class="text-sm font-semibold text-[#1c2b38]">Default to dark map</div>
                 <div class="text-xs text-[#7f8d98]">Use dark tiles on Live tracking</div>
               </div>
               <label class="switch"><input type="checkbox" id="settingDarkMap"><span></span></label>
@@ -1112,6 +1089,7 @@
       `).join('') || '<div class="text-xs text-[#7f8d98] py-4">No active alerts.</div>';
 
       renderBoltBottomCards();
+      renderPlacesBar();
       renderVehicles();
       renderTrips();
       renderAlerts();
@@ -1297,17 +1275,19 @@
 
     function createCarIcon(v, isSelected) {
       const color = v.status === 'attention' ? '#dc5d62' : v.status === 'parked' ? '#3f7ee8' : '#16a77a';
+      const scale = isSelected ? 1.4 : 1;
       return L.divIcon({
-        className: 'uber-car-marker',
+        className: 'rp-car-marker',
         html: `
-          <div class="uber-ring ${v.status}"></div>
-          <div class="uber-car-label">${v.id}</div>
-          <div class="uber-car-body ${isSelected ? 'selected' : ''}" style="transform: rotate(${v.heading || 0}deg)">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="${color}" stroke="#101d2b" stroke-width="1.3">
-              <path d="M7 3h10l2 5v10a2 2 0 0 1-2 2h-1a1 1 0 0 1-1-1v-1H9v1a1 1 0 0 1-1 1H7a2 2 0 0 1-2-2V8l2-5z"/>
+          <div class="rp-car-icon ${isSelected ? 'selected' : ''}" style="transform: rotate(${v.heading || 0}deg) scale(${scale})">
+            <svg width="22" height="22" viewBox="0 0 24 24">
+              <rect x="7" y="2" width="10" height="20" rx="4" fill="${color}" stroke="#20303f" stroke-width="1"></rect>
+              <rect x="8.5" y="5" width="7" height="6" rx="1.5" fill="#101d2b" opacity="0.55"></rect>
+              <rect x="8" y="17.3" width="2.4" height="2" rx="0.6" fill="#ff5a5f"></rect>
+              <rect x="13.6" y="17.3" width="2.4" height="2" rx="0.6" fill="#ff5a5f"></rect>
             </svg>
           </div>`,
-        iconSize: [34, 34], iconAnchor: [17, 17]
+        iconSize: [22, 22], iconAnchor: [11, 11]
       });
     }
 
@@ -1332,7 +1312,7 @@
           .bindTooltip(v.eta, { permanent: true, direction: 'top', className: 'uber-eta-pill', offset: [0, -6] }).addTo(map);
         routeEndpoints.push(endPt);
       }
-      if (pan && map && markers[id]) map.flyTo(markers[id].getLatLng(), 14, { duration: 0.55 });
+      if (pan && map && markers[id]) map.flyTo(markers[id].getLatLng(), 17, { duration: 0.6 });
       $('#hudVehicleId').textContent = v.id;
       $('#hudVehicleTitle').textContent = v.name;
       $('#hudVehicleEta').textContent = v.status === 'moving' ? `${v.speed} km/h · ${v.eta}` : `${v.area} · ${v.eta}`;
@@ -1357,6 +1337,25 @@
             <div class="text-[10.5px] text-[#7f8d98] truncate mt-0.5">${v.area} · ${v.speed} km/h</div>
             <div class="text-[10px] font-bold mt-1" style="color:${iconColor}">${v.eta}</div>
           </button>`;
+      }).join('');
+    }
+
+    function renderPlacesBar() {
+      const container = $('#placesBarList');
+      if (!container) return;
+      const byArea = {};
+      getScopedVehicles().forEach(v => {
+        if (!byArea[v.area]) byArea[v.area] = { lat: v.lat, lng: v.lng, count: 0 };
+        byArea[v.area].count += 1;
+      });
+      const areas = Object.keys(byArea);
+      if (!areas.length) {
+        container.innerHTML = '<span class="text-[11px] text-[#9aa7b0]">No vehicle locations yet</span>';
+        return;
+      }
+      container.innerHTML = areas.map(name => {
+        const p = byArea[name];
+        return `<button class="filter-pill py-1 px-2.5 text-[11px] whitespace-nowrap" data-lat="${p.lat}" data-lng="${p.lng}" data-label="${name}">${name} (${p.count})</button>`;
       }).join('');
     }
 
@@ -1387,16 +1386,18 @@
 
     function initMap() {
       map = L.map('liveMap', { zoomControl: false, center: KUMASI_CENTER, zoom: 13 });
-      lightLayer = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '&copy; OpenStreetMap', maxZoom: 19, className: 'bolt-light-tiles' }).addTo(map);
-      darkLayer = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '&copy; OpenStreetMap', maxZoom: 19, className: 'osm-dark-tiles' });
+      lightLayer = L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', { attribution: '&copy; OpenStreetMap contributors &copy; CARTO', maxZoom: 20, subdomains: 'abcd' }).addTo(map);
+      darkLayer = L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', { attribution: '&copy; OpenStreetMap contributors &copy; CARTO', maxZoom: 20, subdomains: 'abcd' });
 
       buildMapMarkers();
+      renderPlacesBar();
 
-      $$('#kumasiPlacesBar [data-place]').forEach(btn => btn.addEventListener('click', () => {
-        const [lat, lng, label] = btn.dataset.place.split(',');
-        map.flyTo([parseFloat(lat), parseFloat(lng)], 15, { duration: 0.55 });
-        toast(`Moved map to ${label}, Kumasi`);
-      }));
+      $('#kumasiPlacesBar').addEventListener('click', e => {
+        const btn = e.target.closest('[data-lat]');
+        if (!btn) return;
+        map.flyTo([parseFloat(btn.dataset.lat), parseFloat(btn.dataset.lng)], 15, { duration: 0.55 });
+        toast(`Moved map to ${btn.dataset.label}, Kumasi`);
+      });
 
       $('#mapSearchInput').addEventListener('input', applyMapFilters);
       $('#vehicleSearch').addEventListener('input', renderVehicles);
