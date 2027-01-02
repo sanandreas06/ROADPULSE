@@ -18,9 +18,13 @@ function serializeAlert(a: any) {
 export async function GET(req: NextRequest) {
   try {
     const statusParam = req.nextUrl.searchParams.get('status')?.toUpperCase();
+    const workspaceId = req.nextUrl.searchParams.get('workspaceId') || undefined;
     const validStatuses = new Set(['OPEN', 'ACKNOWLEDGED', 'RESOLVED']);
     const alerts = await prisma.alert.findMany({
-      where: statusParam && validStatuses.has(statusParam) ? { status: statusParam as AlertStatus } : {},
+      where: {
+        ...(statusParam && validStatuses.has(statusParam) ? { status: statusParam as AlertStatus } : {}),
+        ...(workspaceId ? { vehicle: { workspaceId } } : {}),
+      },
       include: { vehicle: { select: { code: true, name: true, area: true } } },
       orderBy: { createdAt: 'desc' },
       take: 100,

@@ -870,16 +870,19 @@
       drivers: 'Drivers', rentals: 'Rentals & lessons', analytics: 'AI insights', settings: 'Settings'
     };
 
-    const roleVehicleIds = {
-      dealer:    ['RP-001', 'RP-004', 'RP-009', 'RP-012', 'RP-018', 'RP-021', 'RP-022', 'RP-024'],
-      school:    ['RP-001', 'RP-004', 'RP-022', 'RP-024', 'RP-012'],
-      rental:    ['RP-001', 'RP-004', 'RP-012', 'RP-018', 'RP-021', 'RP-022'],
-      transport: ['RP-001', 'RP-009', 'RP-012', 'RP-021', 'RP-024', 'RP-018'],
-      owner:     ['RP-001', 'RP-004'],
-      corporate: ['RP-001', 'RP-004', 'RP-012', 'RP-021', 'RP-022']
+    // Each role is backed by its own tenant workspace in the database (see
+    // src/lib/constants.ts ROLE_WORKSPACE_IDS) — switching role re-fetches
+    // that workspace's real fleet instead of filtering one shared list.
+    const ROLE_WORKSPACE_IDS = {
+      dealer: 'ws-dealer-demo',
+      school: 'ws-school-demo',
+      rental: 'ws-rental-demo',
+      transport: 'ws-transport-demo',
+      owner: 'ws-owner-demo',
+      corporate: 'ws-corporate-demo',
     };
 
-    const WORKSPACE_ID = 'ws-kumasi-demo';
+    let WORKSPACE_ID = ROLE_WORKSPACE_IDS.dealer;
 
     async function apiGet(path) {
       const res = await fetch(path, { cache: 'no-store' });
@@ -1040,27 +1043,16 @@
       return `<span class="status-chip status-${s}">${labels[s] || s}</span>`;
     }
 
-    function getScopedVehicles() {
-      const allowed = roleVehicleIds[activeRole];
-      if (!allowed) return vehicles;
-      const set = new Set(allowed);
-      return vehicles.filter(v => set.has(v.id));
-    }
-    function getScopedTrips() {
-      const ids = new Set(getScopedVehicles().map(v => v.id));
-      return trips.filter(t => ids.has(t[0].split(' ')[0]));
-    }
-    function getScopedAlerts() {
-      const ids = new Set(getScopedVehicles().map(v => v.id));
-      return alerts.filter(a => ids.has(a.vehicle.split(' ')[0]));
-    }
-    function getScopedDrivers() {
-      const ids = new Set(getScopedVehicles().map(v => v.id));
-      return drivers.filter(d => ids.has(d.vehicle));
-    }
+    // Vehicles/trips/alerts/drivers are already scoped to the active role's
+    // workspace by loadFleetData() — these just expose the current in-memory
+    // state under the names the rest of the UI already calls.
+    function getScopedVehicles() { return vehicles; }
+    function getScopedTrips() { return trips; }
+    function getScopedAlerts() { return alerts; }
+    function getScopedDrivers() { return drivers; }
 
-    function applyRole(role) {
-      activeRole = role;
+    function renderCurrentRole() {
+      const role = activeRole;
       const cfg = roleConfig[role];
       $('#topbarRoleSelect').value = role;
       $('#settingsRoleSelect').value = role;
@@ -1129,6 +1121,21 @@
       applyMapFilters();
     }
 
+    async function switchRole(role) {
+      if (role === activeRole) { renderCurrentRole(); return; }
+      activeRole = role;
+      WORKSPACE_ID = ROLE_WORKSPACE_IDS[role] || WORKSPACE_ID;
+      clearActiveRoute();
+      await loadFleetData();
+      selectedVehicleId = (vehicles[0] && vehicles[0].id) || null;
+      renderCurrentRole();
+      if (map) {
+        clearMapMarkers();
+        buildMapMarkers();
+        if (selectedVehicleId) selectVehicleOnMap(selectedVehicleId, false);
+      }
+    }
+
     function renderVehicles() {
       const q = ($('#vehicleSearch')?.value || '').toLowerCase().trim();
       const sf = $('#vehicleStatusFilter')?.value || 'all';
@@ -1190,7 +1197,7 @@
         const a = alerts.find(x => x.id === id);
         if (a) a.status = 'resolved';
         renderAlerts();
-        applyRole(activeRole);
+        renderCurrentRole();
         toast('Alert marked resolved');
       } catch (err) {
         toast(err.message || 'Could not resolve alert', 'error');
@@ -1366,15 +1373,24 @@
       });
     }
 
+    function clearMapMarkers() {
+      if (!map) return;
+      Object.keys(markers).forEach(id => { map.removeLayer(markers[id]); delete markers[id]; });
+    }
+    function buildMapMarkers() {
+      if (!map) return;
+      vehicles.forEach(v => {
+        markers[v.id] = L.marker([v.lat, v.lng], { icon: createCarIcon(v, v.id === selectedVehicleId) })
+          .addTo(map).on('click', () => selectVehicleOnMap(v.id, true));
+      });
+    }
+
     function initMap() {
       map = L.map('liveMap', { zoomControl: false, center: KUMASI_CENTER, zoom: 13 });
       lightLayer = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '&copy; OpenStreetMap', maxZoom: 19, className: 'bolt-light-tiles' }).addTo(map);
       darkLayer = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '&copy; OpenStreetMap', maxZoom: 19, className: 'osm-dark-tiles' });
 
-      vehicles.forEach(v => {
-        markers[v.id] = L.marker([v.lat, v.lng], { icon: createCarIcon(v, v.id === selectedVehicleId) })
-          .addTo(map).on('click', () => selectVehicleOnMap(v.id, true));
-      });
+      buildMapMarkers();
 
       $$('#kumasiPlacesBar [data-place]').forEach(btn => btn.addEventListener('click', () => {
         const [lat, lng, label] = btn.dataset.place.split(',');
@@ -1393,8 +1409,8 @@
         $$('#bookingTabs .filter-pill').forEach(x => x.classList.remove('active'));
         btn.classList.add('active'); activeBookingTab = btn.dataset.btab; renderBookings();
       }));
-      $('#topbarRoleSelect').addEventListener('change', e => applyRole(e.target.value));
-      $('#settingsRoleSelect').addEventListener('change', e => applyRole(e.target.value));
+      $('#topbarRoleSelect').addEventListener('change', e => switchRole(e.target.value));
+      $('#settingsRoleSelect').addEventListener('change', e => switchRole(e.target.value));
       $('#mapZoomIn').addEventListener('click', () => map.zoomIn());
       $('#mapZoomOut').addEventListener('click', () => map.zoomOut());
       $('#mapRecenter').addEventListener('click', () => map.flyTo(KUMASI_CENTER, 13, { duration: 0.6 }));
@@ -1450,12 +1466,11 @@
           });
           const mapped = mapVehicle(vehicle);
           vehicles.unshift(mapped);
-          roleVehicleIds[activeRole].push(mapped.id);
           if (map) {
             markers[mapped.id] = L.marker([mapped.lat, mapped.lng], { icon: createCarIcon(mapped, false) })
               .addTo(map).on('click', () => selectVehicleOnMap(mapped.id, true));
           }
-          closeModal(); applyRole(activeRole); toast(`Added ${mapped.id}`);
+          closeModal(); renderCurrentRole(); toast(`Added ${mapped.id}`);
         } catch (err) {
           toast(err.message || 'Could not add vehicle', 'error');
         }
@@ -1578,7 +1593,7 @@
       else if (a === 'center-fleet') map.flyTo(KUMASI_CENTER, 13, { duration: 0.6 });
       else if (a === 'resolve-all-alerts') {
         apiPatch('/api/alerts', { resolveAll: true })
-          .then(() => { alerts.forEach(x => x.status = 'resolved'); applyRole(activeRole); toast('All alerts resolved'); })
+          .then(() => { alerts.forEach(x => x.status = 'resolved'); renderCurrentRole(); toast('All alerts resolved'); })
           .catch(err => toast(err.message || 'Could not resolve alerts', 'error'));
       }
       else if (a === 'open-connect-camera') openConnectCameraModal();
@@ -1586,7 +1601,7 @@
       else if (a === 'open-book-rental') openBookRentalModal();
       else if (a === 'export-csv') toast('Fleet CSV exported');
       else if (a === 'open-camera-setup' || a === 'open-help') toast('Camera setup guide ready');
-      else if (a === 'open-ai-assistant') openModal('AI Fleet Assistant', '<p class="text-xs text-[#546672]">Your fleet has 8 vehicles in Kumasi, 4 moving now.</p>');
+      else if (a === 'open-ai-assistant') openModal('AI Fleet Assistant', `<p class="text-xs text-[#546672]">Your fleet has ${vehicles.length} vehicle${vehicles.length === 1 ? '' : 's'} in Kumasi, ${vehicles.filter(v => v.status === 'moving').length} moving now.</p>`);
     });
 
     $('#topbarPrimaryCta').addEventListener('click', openAddVehicleModal);
@@ -1594,8 +1609,11 @@
     $('#roleBannerAction').addEventListener('click', () => navigate('tracking'));
 
     window.onload = async () => {
+      activeRole = 'dealer';
+      WORKSPACE_ID = ROLE_WORKSPACE_IDS.dealer;
       await loadFleetData();
-      applyRole('dealer');
+      selectedVehicleId = (vehicles[0] && vehicles[0].id) || null;
+      renderCurrentRole();
       initMap();
     };
   </script>

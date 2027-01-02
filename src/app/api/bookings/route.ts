@@ -28,8 +28,9 @@ export async function GET(req: NextRequest) {
         ? BookingKind.RENTAL
         : undefined;
 
+    const workspaceId = req.nextUrl.searchParams.get('workspaceId') || undefined;
     const bookings = await prisma.booking.findMany({
-      where: kind ? { kind } : {},
+      where: { ...(kind ? { kind } : {}), ...(workspaceId ? { workspaceId } : {}) },
       include: { vehicle: { select: { code: true, name: true, plate: true } } },
       orderBy: { createdAt: 'desc' },
     });

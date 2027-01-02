@@ -1,7 +1,19 @@
 import type { LanguageKey, RoleKey } from './types';
 
-export const DEFAULT_WORKSPACE_ID = 'ws-kumasi-demo';
+export const DEFAULT_WORKSPACE_ID = 'ws-dealer-demo';
 export const KUMASI_CENTER: [number, number] = [6.6885, -1.6244];
+
+// Each role is its own tenant workspace with its own fleet — switching role
+// in the UI switches which workspace's data is loaded, rather than just
+// re-filtering one shared mock dataset on the client.
+export const ROLE_WORKSPACE_IDS: Record<RoleKey, string> = {
+  dealer: 'ws-dealer-demo',
+  school: 'ws-school-demo',
+  rental: 'ws-rental-demo',
+  transport: 'ws-transport-demo',
+  owner: 'ws-owner-demo',
+  corporate: 'ws-corporate-demo',
+};
 
 export interface Landmark {
   name: string;
